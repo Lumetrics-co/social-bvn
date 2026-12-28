@@ -18,5 +18,18 @@ steps:
   - name: package
     image: oven/bun:1.4.4-slim
     commands:
-      - tar czf /tmp/release.tar.gz index.html seo-audit.html src seed scripts package.json bun.lock tsconfig.json ecosystem.config.cjs
-      - ls -lh /tmp/release.tar.gz && tar tzf /tmp/release.tar.gz | wc -l
+      - tar czf release.tar.gz index.html seo-audit.html src seed scripts package.json bun.lock tsconfig.json ecosystem.config.cjs
+      - ls -lh release.tar.gz && tar tzf release.tar.gz | wc -l
+
+  - name: deploy
+    image: alpine:3
+    # the server accepts only what is on main, whatever this file says
+    environment:
+      DEPLOY_KEY:
+        from_secret: ci_deploy_key
+    commands:
+      - apk add -q openssh-client
+      - mkdir -m 700 -p ~/.ssh
+      - printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > ~/.ssh/id && chmod 600 ~/.ssh/id
+      - echo "10.122.0.4 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBdOboiNftZKIdVOMcekI4Y4D6LMTvb1pmMkdYltKrEe" > ~/.ssh/known_hosts
+      - ssh -i ~/.ssh/id -o BatchMode=yes -o StrictHostKeyChecking=yes ubuntu@10.122.0.4 social-bvn < release.tar.gz
