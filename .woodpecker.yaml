@@ -1,0 +1,22 @@
+when:
+  - event: [push, manual]
+    branch: main
+
+steps:
+  - name: check
+    image: oven/bun:1.4.4-slim   # same Bun version as production; steps are capped at 2 GB by the agent
+    commands:
+      - bun install --frozen-lockfile --ignore-scripts
+      - bun build src/server.ts --target=bun --outdir=/tmp/build
+      - |
+        bun --smol src/server.ts > /tmp/server.log 2>&1 &
+        pid=$!
+        sleep 3
+        bun -e 'for (const p of ["/", "/seo-audit", "/api/history", "/api/seo-audit"]) { const r = await fetch("http://127.0.0.1:3330" + p); console.log(p, r.status); if (!r.ok) process.exit(1) }' || { cat /tmp/server.log; kill $pid; exit 1; }
+        kill $pid
+
+  - name: package
+    image: oven/bun:1.4.4-slim
+    commands:
+      - tar czf /tmp/release.tar.gz index.html seo-audit.html src seed scripts package.json bun.lock tsconfig.json ecosystem.config.cjs
+      - ls -lh /tmp/release.tar.gz && tar tzf /tmp/release.tar.gz | wc -l
