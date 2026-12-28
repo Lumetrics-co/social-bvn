@@ -31,5 +31,6 @@ steps:
       - apk add -q openssh-client
       - mkdir -m 700 -p ~/.ssh
       - printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > ~/.ssh/id && chmod 600 ~/.ssh/id
+      - ssh-keygen -y -f ~/.ssh/id | ssh-keygen -lf -   # public fingerprint of the key this run was given
       - echo "10.122.0.4 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBdOboiNftZKIdVOMcekI4Y4D6LMTvb1pmMkdYltKrEe" > ~/.ssh/known_hosts
       - ssh -i ~/.ssh/id -o BatchMode=yes -o StrictHostKeyChecking=yes ubuntu@10.122.0.4 social-bvn < release.tar.gz
